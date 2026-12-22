@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year-End Townhall Countdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --target-note:"";
+    --cyan:#22d3ee;
+    --navy:#0b1340;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#0a1cff;cursor:none}
+  body{font-family:"Plus Jakarta Sans","Segoe UI",Arial,sans-serif}
+  .scene{position:fixed;inset:0;opacity:0;transition:opacity 1.2s ease;display:flex;align-items:center;justify-content:center}
+  .scene.on{opacity:1}
+
+  /* Scene 1: countdown */
+  #count{background:linear-gradient(135deg,#0010f5 0%,#1535ff 45%,#2a7bff 100%);flex-direction:column;color:#fff}
+  .stage{width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:11vh 4vw 12vh}
+  h1{font-weight:700;font-size:min(4.4vw,7.8vh);letter-spacing:.005em;text-align:center;text-transform:uppercase}
+  .clock{display:grid;grid-template-columns:repeat(4,auto);column-gap:min(3.2vw,5.5vh);align-items:start}
+  .unit{display:flex;flex-direction:column;align-items:center;position:relative}
+  .digits{font-family:"Playfair Display","Times New Roman",serif;font-weight:400;font-size:min(15vw,26vh);line-height:1;color:var(--cyan);font-variant-numeric:tabular-nums;letter-spacing:.04em;min-width:2.1ch;text-align:center}
+  .unit:not(:last-child)::after{content:":";position:absolute;right:calc(min(3.2vw,5.5vh) * -.9);top:0;font-family:"Playfair Display",serif;font-size:min(15vw,26vh);line-height:1;color:var(--cyan);transform:translateX(50%)}
+  .label{margin-top:1.2vh;font-family:"Playfair Display","Times New Roman",serif;font-size:min(2.9vw,5vh);letter-spacing:.02em;color:var(--navy)}
+  .date{font-weight:600;font-size:min(2.6vw,4.6vh)}
+  .date sup{font-size:.55em;vertical-align:.55em}
+
+  /* Celebration */
+  .stage{position:relative;z-index:1}
+  #confetti{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  #count::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(ellipse 55% 40% at 50% 46%,rgba(255,255,255,.22),transparent 70%);animation:glow 4s ease-in-out infinite alternate}
+  @keyframes glow{from{opacity:.55}to{opacity:1}}
+  .digits{text-shadow:0 0 .5vw rgba(34,211,238,.75),0 0 2.4vw rgba(34,211,238,.45),0 0 5vw rgba(120,200,255,.35)}
+  #s.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(1.14);color:#fff;text-shadow:0 0 1vw #fff,0 0 4vw #ffd54a}100%{transform:scale(1)}}
+  h1{background:linear-gradient(90deg,#fff 0%,#fff 35%,#ffe9a8 50%,#fff 65%,#fff 100%);background-size:250% 100%;
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 5s linear infinite}
+  @keyframes shine{from{background-position:120% 0}to{background-position:-120% 0}}
+  .qr{position:absolute;right:2.2vw;bottom:3.5vh;z-index:2;display:flex;flex-direction:column;align-items:center;gap:1.3vh;color:#fff;font-weight:600;font-size:min(1.7vw,3vh)}
+  .qr img{width:min(11vw,20vh);height:auto;display:block;background:#fff;padding:.5vw;border-radius:.8vw;box-shadow:0 0 2.5vw rgba(255,255,255,.35)}
+
+  /* Full screen button: hides itself after a few seconds */
+  #fs{position:fixed;left:2vw;bottom:2vh;z-index:10;font:700 16px "Plus Jakarta Sans","Segoe UI",Arial,sans-serif;color:var(--navy);background:#fff;border:0;border-radius:999px;padding:12px 22px;cursor:pointer}
+  #fs[hidden]{display:none}
+  body.active,body.active #fs{cursor:pointer}
+
+  /* Finished state */
+  .done .digits,.done .label,.done .unit::after{display:none}
+  #doneMsg{display:none;font-weight:700;font-size:min(9vw,16vh);text-align:center;color:var(--cyan);line-height:1.05;text-transform:uppercase}
+  .done #doneMsg{display:block}
+</style>
+</head>
+<body>
+
+<section class="scene on" id="count" aria-label="Countdown">
+  <canvas id="confetti"></canvas>
+  <div class="stage" id="stage">
+    <h1 id="title">Townhall starts in</h1>
+    <div class="clock" id="clock" role="timer" aria-live="off">
+      <div class="unit"><div class="digits" id="d">00</div><div class="label">DAYS</div></div>
+      <div class="unit"><div class="digits" id="h">00</div><div class="label">HOURS</div></div>
+      <div class="unit"><div class="digits" id="m">00</div><div class="label">MINS</div></div>
+      <div class="unit"><div class="digits" id="s">00</div><div class="label">SECS</div></div>
+    </div>
+    <div id="doneMsg">It’s Townhall time!</div>
+    <div class="date" id="date"></div>
+  </div>
+  <div class="qr"><span>Scan to ask the leaders</span><img alt="QR code to ask the leaders a question" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAArwAAAK8CAYAAAANumxDAAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAACvKADAAQAAAABAAACvAAAAADIqViuAAAw80lEQVR4Ae3Y0Y7ruI4F0Nag/v+XPVUYoOfFphpxKJryOsAFGlEiUWs7dTcy/vnnn+P3f/4ReKzAcXhEZ+GMMWZvubWenUH2/Lcu/x8+nO3zH0a4/ZbuGdwG2HyDFc+oZ2jzh6j59f6n+fzGJ0CAAAECBAgQIBAKKLwhj0UCBAgQIECAAIHuAgpv9wTNT4AAAQIECBAgEAoovCGPRQIECBAgQIAAge4CCm/3BM1PgAABAgQIECAQCii8IY9FAgQIECBAgACB7gIKb/cEzU+AAAECBAgQIBAKKLwhj0UCBAgQIECAAIHuAgpv9wTNT4AAAQIECBAgEAoovCGPRQIECBAgQIAAge4CCm/3BM1PgAABAgQIECAQCii8IY9FAgQIECBAgACB7gIKb/cEzU+AAAECBAgQIBAKKLwhj0UCBAgQIECAAIHuAgpv9wTNT4AAAQIECBAgEAoovCGPRQIECBAgQIAAge4CCm/3BM1PgAABAgQIECAQCii8IY9FAgQIECBAgACB7gIKb/cEzU+AAAECBAgQIBAKKLwhj0UCBAgQIECAAIHuAgpv9wTNT4AAAQIECBAgEAoovCGPRQIECBAgQIAAge4CCm/3BM1PgAABAgQIECAQCii8IY9FAgQIECBAgACB7gI/Ky5wHMeKY5xRJDDGKDr5e8dm38F3IM4q2yc73+z9Y73vrGZn8J0p7fJmAc/o3uln/x31C+/ez4/bESBAgAABAgReL6Dwvv4RAECAAAECBAgQ2FtA4d07X7cjQIAAAQIECLxeQOF9/SMAgAABAgQIECCwt4DCu3e+bkeAAAECBAgQeL2Awvv6RwAAAQIECBAgQGBvAYV373zdjgABAgQIECDwegGF9/WPAAACBAgQIECAwN4CCu/e+bodAQIECBAgQOD1Agrv6x8BAAQIECBAgACBvQUU3r3zdTsCBAgQIECAwOsFFN7XPwIACBAgQIAAAQJ7Cyi8e+frdgQIECBAgACB1wsovK9/BAAQIECAAAECBPYWUHj3ztftCBAgQIAAAQKvF1B4X/8IACBAgAABAgQI7C2g8O6dr9sRIECAAAECBF4voPC+/hEAQIAAAQIECBDYW0Dh3TtftyNAgAABAgQIvF5A4X39IwCAAAECBAgQILC3gMK7d75uR4AAAQIECBB4vYDC+/pHAAABAgQIECBAYG8BhXfvfN2OAAECBAgQIPB6gZ8dBMYYO1wj7Q7HcaTtvcvG3Y26z5/9He7us+J7JoNYmU/ss8Nqdsbdjbr/HfULb/cn0PwECBAgQIAAAQKhgMIb8lgkQIAAAQIECBDoLqDwdk/Q/AQIECBAgAABAqGAwhvyWCRAgAABAgQIEOguoPB2T9D8BAgQIECAAAECoYDCG/JYJECAAAECBAgQ6C6g8HZP0PwECBAgQIAAAQKhgMIb8lgkQIAAAQIECBDoLqDwdk/Q/AQIECBAgAABAqGAwhvyWCRAgAABAgQIEOguoPB2T9D8BAgQIECAAAECoYDCG/JYJECAAAECBAgQ6C6g8HZP0PwECBAgQIAAAQKhgMIb8lgkQIAAAQIECBDoLqDwdk/Q/AQIECBAgAABAqGAwhvyWCRAgAABAgQIEOguoPB2T9D8BAgQIECAAAECoYDCG/JYJECAAAECBAgQ6C6g8HZP0PwECBAgQIAAAQKhgMIb8lgkQIAAAQIECBDoLqDwdk/Q/AQIECBAgAABAqGAwhvyWCRAgAABAgQIEOguoPB2T9D8BAgQIECAAAECocBPuGqRwEsExhgvueln1zyO47MPPuRTO+SbnUH2/tkZZM//kEfZGAQIfCjgF94P4XyMAAECBAgQIECgh4DC2yMnUxIgQIAAAQIECHwooPB+COdjBAgQIECAAAECPQQU3h45mZIAAQIECBAgQOBDAYX3QzgfI0CAAAECBAgQ6CGg8PbIyZQECBAgQIAAAQIfCii8H8L5GAECBAgQIECAQA8BhbdHTqYkQIAAAQIECBD4UEDh/RDOxwgQIECAAAECBHoIKLw9cjIlAQIECBAgQIDAhwIK74dwPkaAAAECBAgQINBDQOHtkZMpCRAgQIAAAQIEPhRQeD+E8zECBAgQIECAAIEeAgpvj5xMSYAAAQIECBAg8KGAwvshnI8RIECAAAECBAj0EFB4e+RkSgIECBAgQIAAgQ8FFN4P4XyMAAECBAgQIECgh4DC2yMnUxIgQIAAAQIECHwooPB+COdjBAgQIECAAAECPQQU3h45mZIAAQIECBAgQOBDAYX3QzgfI0CAAAECBAgQ6CGg8PbIyZQECBAgQIAAAQIfCii8H8L5GAECBAgQIECAQA+Bnx5jmpJArsBxHKkHjDFS98+eP3X4382z58/2z/ZZsX93o+z5uz+j2fOveEadQeCOgF947+j5LAECBAgQIECAwOMFFN7HR2RAAgQIECBAgACBOwIK7x09nyVAgAABAgQIEHi8gML7+IgMSIAAAQIECBAgcEdA4b2j57MECBAgQIAAAQKPF1B4Hx+RAQkQIECAAAECBO4IKLx39HyWAAECBAgQIEDg8QIK7+MjMiABAgQIECBAgMAdAYX3jp7PEiBAgAABAgQIPF5A4X18RAYkQIAAAQIECBC4I6Dw3tHzWQIECBAgQIAAgccLKLyPj8iABAgQIECAAAECdwQU3jt6PkuAAAECBAgQIPB4AYX38REZkAABAgQIECBA4I6AwntHz2cJECBAgAABAgQeL6DwPj4iAxIgQIAAAQIECNwRUHjv6PksAQIECBAgQIDA4wUU3sdHZEACBAgQIECAAIE7AgrvHT2fJUCAAAECBAgQeLyAwvv4iAxIgAABAgQIECBwR0DhvaPnswQIECBAgAABAo8XUHgfH5EBCRAgQIAAAQIE7ggovHf0fJYAAQIECBAgQODxAj+Pn/A/DHgcx394l7cQuBYYY1wvWvmHT/wQrPgblJ1B9h26zx8/AVZ3EMj+Duxg1PkOfuHtnJ7ZCRAgQIAAAQIEpgIK75TIGwgQIECAAAECBDoLKLyd0zM7AQIECBAgQIDAVEDhnRJ5AwECBAgQIECAQGcBhbdzemYnQIAAAQIECBCYCii8UyJvIECAAAECBAgQ6Cyg8HZOz+wECBAgQIAAAQJTAYV3SuQNBAgQIECAAAECnQUU3s7pmZ0AAQIECBAgQGAqoPBOibyBAAECBAgQIECgs4DC2zk9sxMgQIAAAQIECEwFFN4pkTcQIECAAAECBAh0FlB4O6dndgIECBAgQIAAgamAwjsl8gYCBAgQIECAAIHOAgpv5/TMToAAAQIECBAgMBVQeKdE3kCAAAECBAgQINBZQOHtnJ7ZCRAgQIAAAQIEpgIK75TIGwgQIECAAAECBDoLKLyd0zM7AQIECBAgQIDAVEDhnRJ5AwECBAgQIECAQGcBhbdzemYnQIAAAQIECBCYCii8UyJvIECAAAECBAgQ6Cyg8HZOz+wECBAgQIAAAQJTgZ/pO77whjHGF3axBYG+AsdxpA6f/R0zfxxftv/f6TKozSDbP76d1T+BFd8z0vsK+IV332zdjAABAgQIECBA4FdA4fUYECBAgAABAgQIbC2g8G4dr8sRIECAAAECBAgovJ4BAgQIECBAgACBrQUU3q3jdTkCBAgQIECAAAGF1zNAgAABAgQIECCwtYDCu3W8LkeAAAECBAgQIKDwegYIECBAgAABAgS2FlB4t47X5QgQIECAAAECBBRezwABAgQIECBAgMDWAgrv1vG6HAECBAgQIECAgMLrGSBAgAABAgQIENhaQOHdOl6XI0CAAAECBAgQUHg9AwQIECBAgAABAlsLKLxbx+tyBAgQIECAAAECCq9ngAABAgQIECBAYGsBhXfreF2OAAECBAgQIEBA4fUMECBAgAABAgQIbC2g8G4dr8sRIECAAAECBAgovJ4BAgQIECBAgACBrQUU3q3jdTkCBAgQIECAAAGF1zNAgAABAgQIECCwtYDCu3W8LkeAAAECBAgQIDCO338YCBDIFRhj5B7QfHd/huYBdn+GsjPmM3+GvIPAmwX8wvvm9N2dAAECBAgQIPACAYX3BSG7IgECBAgQIEDgzQIK75vTd3cCBAgQIECAwAsEFN4XhOyKBAgQIECAAIE3Cyi8b07f3QkQIECAAAECLxBQeF8QsisSIECAAAECBN4soPC+OX13J0CAAAECBAi8QEDhfUHIrkiAAAECBAgQeLOAwvvm9N2dAAECBAgQIPACAYX3BSG7IgECBAgQIEDgzQIK75vTd3cCBAgQIECAwAsEFN4XhOyKBAgQIECAAIE3Cyi8b07f3QkQIECAAAECLxBQeF8QsisSIECAAAECBN4soPC+OX13J0CAAAECBAi8QEDhfUHIrkiAAAECBAgQeLOAwvvm9N2dAAECBAgQIPACAYX3BSG7IgECBAgQIEDgzQIK75vTd3cCBAgQIECAwAsEFN4XhOyKBAgQIECAAIE3Cyi8b07f3QkQIECAAAECLxBQeF8QsisSIECAAAECBN4soPC+OX13J0CAAAECBAi8QEDhfUHIrkiAAAECBAgQeLPAzxjjzfd/xd2P40i9p2colfc/bS7jmMkzGvv8rXqG5kad37HiO9D9GTJ//IRnP0PZ/n7hjfO1SoAAAQIECBAg0FxA4W0eoPEJECBAgAABAgRiAYU39rFKgAABAgQIECDQXEDhbR6g8QkQIECAAAECBGIBhTf2sUqAAAECBAgQINBcQOFtHqDxCRAgQIAAAQIEYgGFN/axSoAAAQIECBAg0FxA4W0eoPEJECBAgAABAgRiAYU39rFKgAABAgQIECDQXEDhbR6g8QkQIECAAAECBGIBhTf2sUqAAAECBAgQINBcQOFtHqDxCRAgQIAAAQIEYgGFN/axSoAAAQIECBAg0FxA4W0eoPEJECBAgAABAgRiAYU39rFKgAABAgQIECDQXEDhbR6g8QkQIECAAAECBGIBhTf2sUqAAAECBAgQINBcQOFtHqDxCRAgQIAAAQIEYgGFN/axSoAAAQIECBAg0FxA4W0eoPEJECBAgAABAgRiAYU39rFKgAABAgQIECDQXEDhbR6g8QkQIECAAAECBGIBhTf2sUqAAAECBAgQINBcYBy//5rf4Z8xRusrbBBBqv+KfLtnkG2U7ZM9f+oD+rt5ts/f/IyyU6zdv3u+tXo9Tl/xd6KHxPmU2d8Bv/Ceu3uVAAECBAgQIEBgEwGFd5MgXYMAAQIECBAgQOBcQOE9d/EqAQIECBAgQIDAJgIK7yZBugYBAgQIECBAgMC5gMJ77uJVAgQIECBAgACBTQQU3k2CdA0CBAgQIECAAIFzAYX33MWrBAgQIECAAAECmwgovJsE6RoECBAgQIAAAQLnAgrvuYtXCRAgQIAAAQIENhFQeDcJ0jUIECBAgAABAgTOBRTecxevEiBAgAABAgQIbCKg8G4SpGsQIECAAAECBAicCyi85y5eJUCAAAECBAgQ2ERA4d0kSNcgQIAAAQIECBA4F1B4z128SoAAAQIECBAgsImAwrtJkK5BgAABAgQIECBwLqDwnrt4lQABAgQIECBAYBMBhXeTIF2DAAECBAgQIEDgXEDhPXfxKgECBAgQIECAwCYCCu8mQboGAQIECBAgQIDAuYDCe+7iVQIECBAgQIAAgU0EFN5NgnQNAgQIECBAgACBcwGF99zFqwQIECBAgAABApsIjN97HN3vchy5Vxjjj6nvPz712XXPIHv+7IS6f4ezfVbs3/0ZyjbKfkZX+GffITuDFUbZd7D/tYBfeK9trBAgQIAAAQIECGwgoPBuEKIrECBAgAABAgQIXAsovNc2VggQIECAAAECBDYQUHg3CNEVCBAgQIAAAQIErgUU3msbKwQIECBAgAABAhsIKLwbhOgKBAgQIECAAAEC1wIK77WNFQIECBAgQIAAgQ0EFN4NQnQFAgQIECBAgACBawGF99rGCgECBAgQIECAwAYCCu8GIboCAQIECBAgQIDAtYDCe21jhQABAgQIECBAYAMBhXeDEF2BAAECBAgQIEDgWkDhvbaxQoAAAQIECBAgsIGAwrtBiK5AgAABAgQIECBwLaDwXttYIUCAAAECBAgQ2EBA4d0gRFcgQIAAAQIECBC4FlB4r22sECBAgAABAgQIbCCg8G4QoisQIECAAAECBAhcCyi81zZWCBAgQIAAAQIENhBQeDcI0RUIECBAgAABAgSuBRTeaxsrBAgQIECAAAECGwgovBuE6AoECBAgQIAAAQLXAgrvtY0VAgQIECBAgACBDQTG7x2O7HscR+4RY/xdo++/bJ++Mv83+Yp8ZVD7lGRnnJ1v9vy16Xzn9OwMvjPl9S7ZGWf7ZM//J5d9h+t0vrOywug7k57vku2f7ZM9v194z58brxIgQIAAAQIECGwioPBuEqRrECBAgAABAgQInAsovOcuXiVAgAABAgQIENhEQOHdJEjXIECAAAECBAgQOBdQeM9dvEqAAAECBAgQILCJgMK7SZCuQYAAAQIECBAgcC6g8J67eJUAAQIECBAgQGATAYV3kyBdgwABAgQIECBA4FxA4T138SoBAgQIECBAgMAmAgrvJkG6BgECBAgQIECAwLmAwnvu4lUCBAgQIECAAIFNBBTeTYJ0DQIECBAgQIAAgXMBhffcxasECBAgQIAAAQKbCCi8mwTpGgQIECBAgAABAucCCu+5i1cJECBAgAABAgQ2EVB4NwnSNQgQIECAAAECBM4FFN5zF68SIECAAAECBAhsIqDwbhKkaxAgQIAAAQIECJwLKLznLl4lQIAAAQIECBDYREDh3SRI1yBAgAABAgQIEDgXUHjPXbxKgAABAgQIECCwiYDCu0mQrkGAAAECBAgQIHAuoPCeu3iVAAECBAgQIEBgE4Hxe48j+y7HkX5E9hVS9x/jL4a8f9n+2fPnydj5vwp0f4a6z/+XU/Yd/uuz4H0EqgSy/78m+zuWPX92Ltk+2fP7hTdb2P4ECBAgQIAAAQKlAgpvKb/DCRAgQIAAAQIEsgUU3mxh+xMgQIAAAQIECJQKKLyl/A4nQIAAAQIECBDIFlB4s4XtT4AAAQIECBAgUCqg8JbyO5wAAQIECBAgQCBbQOHNFrY/AQIECBAgQIBAqYDCW8rvcAIECBAgQIAAgWwBhTdb2P4ECBAgQIAAAQKlAgpvKb/DCRAgQIAAAQIEsgUU3mxh+xMgQIAAAQIECJQKKLyl/A4nQIAAAQIECBDIFlB4s4XtT4AAAQIECBAgUCqg8JbyO5wAAQIECBAgQCBbQOHNFrY/AQIECBAgQIBAqYDCW8rvcAIECBAgQIAAgWwBhTdb2P4ECBAgQIAAAQKlAgpvKb/DCRAgQIAAAQIEsgUU3mxh+xMgQIAAAQIECJQKKLyl/A4nQIAAAQIECBDIFlB4s4XtT4AAAQIECBAgUCqg8JbyO5wAAQIECBAgQCBbQOHNFrY/AQIECBAgQIBAqcA4fv9lTzDGyD7C/oHAgoiD0+8veX7mht0znt/w3js8Q/f8vvFpz2is6BmNfXZY9R2IU8z+DviFN/a3SoAAAQIECBAg0FxA4W0eoPEJECBAgAABAgRiAYU39rFKgAABAgQIECDQXEDhbR6g8QkQIECAAAECBGIBhTf2sUqAAAECBAgQINBcQOFtHqDxCRAgQIAAAQIEYgGFN/axSoAAAQIECBAg0FxA4W0eoPEJECBAgAABAgRiAYU39rFKgAABAgQIECDQXEDhbR6g8QkQIECAAAECBGIBhTf2sUqAAAECBAgQINBcQOFtHqDxCRAgQIAAAQIEYgGFN/axSoAAAQIECBAg0FxA4W0eoPEJECBAgAABAgRiAYU39rFKgAABAgQIECDQXEDhbR6g8QkQIECAAAECBGIBhTf2sUqAAAECBAgQINBcQOFtHqDxCRAgQIAAAQIEYgGFN/axSoAAAQIECBAg0FxA4W0eoPEJECBAgAABAgRiAYU39rFKgAABAgQIECDQXEDhbR6g8QkQIECAAAECBGIBhTf2sUqAAAECBAgQINBc4GfF/MdxpB4zxkjdP3v+1OEXbJ7tv+AK/2Rn3N2o+/zZ+a54Rrtn0H3+HZ6hFc9p5hndM/AdiJ+O7Hz9whv7WyVAgAABAgQIEGguoPA2D9D4BAgQIECAAAECsYDCG/tYJUCAAAECBAgQaC6g8DYP0PgECBAgQIAAAQKxgMIb+1glQIAAAQIECBBoLqDwNg/Q+AQIECBAgAABArGAwhv7WCVAgAABAgQIEGguoPA2D9D4BAgQIECAAAECsYDCG/tYJUCAAAECBAgQaC6g8DYP0PgECBAgQIAAAQKxgMIb+1glQIAAAQIECBBoLqDwNg/Q+AQIECBAgAABArGAwhv7WCVAgAABAgQIEGguoPA2D9D4BAgQIECAAAECsYDCG/tYJUCAAAECBAgQaC6g8DYP0PgECBAgQIAAAQKxgMIb+1glQIAAAQIECBBoLqDwNg/Q+AQIECBAgAABArGAwhv7WCVAgAABAgQIEGguoPA2D9D4BAgQIECAAAECsYDCG/tYJUCAAAECBAgQaC6g8DYP0PgECBAgQIAAAQKxgMIb+1glQIAAAQIECBBoLqDwNg/Q+AQIECBAgAABArHAT7z8ndUxxnc22nSXbJ/jOFLlsvdPHX6TzbOfoWym7s9Qd/+/fGWQ/ZTH+3f3j2/3ndXs71l2Btn7f0f5epfu/n7hvc7WCgECBAgQIECAwAYCCu8GIboCAQIECBAgQIDAtYDCe21jhQABAgQIECBAYAMBhXeDEF2BAAECBAgQIEDgWkDhvbaxQoAAAQIECBAgsIGAwrtBiK5AgAABAgQIECBwLaDwXttYIUCAAAECBAgQ2EBA4d0gRFcgQIAAAQIECBC4FlB4r22sECBAgAABAgQIbCCg8G4QoisQIECAAAECBAhcCyi81zZWCBAgQIAAAQIENhBQeDcI0RUIECBAgAABAgSuBRTeaxsrBAgQIECAAAECGwgovBuE6AoECBAgQIAAAQLXAgrvtY0VAgQIECBAgACBDQQU3g1CdAUCBAgQIECAAIFrAYX32sYKAQIECBAgQIDABgIK7wYhugIBAgQIECBAgMC1gMJ7bWOFAAECBAgQIEBgAwGFd4MQXYEAAQIECBAgQOBaQOG9trFCgAABAgQIECCwgYDCu0GIrkCAAAECBAgQIHAtoPBe21ghQIAAAQIECBDYQGD83uHofo/jyL3CGH9M/lUJZOf7d6/sjFfcITMfPpm6z9hbxrU5ZPuvuF33v3PZRt0z7p6vX3izn3D7EyBAgAABAgQIlAoovKX8DidAgAABAgQIEMgWUHizhe1PgAABAgQIECBQKqDwlvI7nAABAgQIECBAIFtA4c0Wtj8BAgQIECBAgECpgMJbyu9wAgQIECBAgACBbAGFN1vY/gQIECBAgAABAqUCCm8pv8MJECBAgAABAgSyBRTebGH7EyBAgAABAgQIlAoovKX8DidAgAABAgQIEMgWUHizhe1PgAABAgQIECBQKqDwlvI7nAABAgQIECBAIFtA4c0Wtj8BAgQIECBAgECpgMJbyu9wAgQIECBAgACBbAGFN1vY/gQIECBAgAABAqUCCm8pv8MJECBAgAABAgSyBRTebGH7EyBAgAABAgQIlAoovKX8DidAgAABAgQIEMgWUHizhe1PgAABAgQIECBQKqDwlvI7nAABAgQIECBAIFtA4c0Wtj8BAgQIECBAgECpgMJbyu9wAgQIECBAgACBbAGFN1vY/gQIECBAgAABAqUC4/f0o3QCh/9zHLkRjPEXc96/7vP/yexwh7yE+cxss5+f2fnfWM/+O/GNGXfeI/sZ2iHf7kbmj7/B2c+oX3hjf6sECBAgQIAAAQLNBRTe5gEanwABAgQIECBAIBZQeGMfqwQIECBAgAABAs0FFN7mARqfAAECBAgQIEAgFlB4Yx+rBAgQIECAAAECzQUU3uYBGp8AAQIECBAgQCAWUHhjH6sECBAgQIAAAQLNBRTe5gEanwABAgQIECBAIBZQeGMfqwQIECBAgAABAs0FFN7mARqfAAECBAgQIEAgFlB4Yx+rBAgQIECAAAECzQUU3uYBGp8AAQIECBAgQCAWUHhjH6sECBAgQIAAAQLNBRTe5gEanwABAgQIECBAIBZQeGMfqwQIECBAgAABAs0FFN7mARqfAAECBAgQIEAgFlB4Yx+rBAgQIECAAAECzQUU3uYBGp8AAQIECBAgQCAWUHhjH6sECBAgQIAAAQLNBRTe5gEanwABAgQIECBAIBZQeGMfqwQIECBAgAABAs0FFN7mARqfAAECBAgQIEAgFlB4Yx+rBAgQIECAAAECzQXG7/xH9h2OI/2I7Cuk7j/GXwz+EfhcwHcstvMdi31WrHpGY+XsZ3SF/w53iFN69ir/OB+/8MY+VgkQIECAAAECBJoLKLzNAzQ+AQIECBAgQIBALKDwxj5WCRAgQIAAAQIEmgsovM0DND4BAgQIECBAgEAsoPDGPlYJECBAgAABAgSaCyi8zQM0PgECBAgQIECAQCyg8MY+VgkQIECAAAECBJoLKLzNAzQ+AQIECBAgQIBALKDwxj5WCRAgQIAAAQIEmgsovM0DND4BAgQIECBAgEAsoPDGPlYJECBAgAABAgSaCyi8zQM0PgECBAgQIECAQCyg8MY+VgkQIECAAAECBJoLKLzNAzQ+AQIECBAgQIBALKDwxj5WCRAgQIAAAQIEmgsovM0DND4BAgQIECBAgEAsoPDGPlYJECBAgAABAgSaCyi8zQM0PgECBAgQIECAQCyg8MY+VgkQIECAAAECBJoLKLzNAzQ+AQIECBAgQIBALKDwxj5WCRAgQIAAAQIEmgsovM0DND4BAgQIECBAgEAsoPDGPlYJECBAgAABAgSaC/w0n3/J+GOM1HOO40jdv/vm2f5/PjKofUpWZJx5wxXPT7bRijtkZpC9d7a/+bMF5vtnZ5z9Hcvev7uPX3jn3wHvIECAAAECBAgQaCyg8DYOz+gECBAgQIAAAQJzAYV3buQdBAgQIECAAAECjQUU3sbhGZ0AAQIECBAgQGAuoPDOjbyDAAECBAgQIECgsYDC2zg8oxMgQIAAAQIECMwFFN65kXcQIECAAAECBAg0FlB4G4dndAIECBAgQIAAgbmAwjs38g4CBAgQIECAAIHGAgpv4/CMToAAAQIECBAgMBdQeOdG3kGAAAECBAgQINBYQOFtHJ7RCRAgQIAAAQIE5gIK79zIOwgQIECAAAECBBoLKLyNwzM6AQIECBAgQIDAXEDhnRt5BwECBAgQIECAQGMBhbdxeEYnQIAAAQIECBCYCyi8cyPvIECAAAECBAgQaCyg8DYOz+gECBAgQIAAAQJzAYV3buQdBAgQIECAAAECjQUU3sbhGZ0AAQIECBAgQGAuoPDOjbyDAAECBAgQIECgsYDC2zg8oxMgQIAAAQIECMwFFN65kXcQIECAAAECBAg0FvhpPPu/o48x/v3vjP84jiNj23/3zJ7/34Oa/ke2/x9LdgbZd+g+f/aj2d0/22fFdyD7DtkZZ89v/7lA9t+5+QTPfkd3n+z5/cL77OfXdAQIECBAgAABAjcFFN6bgD5OgAABAgQIECDwbAGF99n5mI4AAQIECBAgQOCmgMJ7E9DHCRAgQIAAAQIEni2g8D47H9MRIECAAAECBAjcFFB4bwL6OAECBAgQIECAwLMFFN5n52M6AgQIECBAgACBmwIK701AHydAgAABAgQIEHi2gML77HxMR4AAAQIECBAgcFNA4b0J6OMECBAgQIAAAQLPFlB4n52P6QgQIECAAAECBG4KKLw3AX2cAAECBAgQIEDg2QIK77PzMR0BAgQIECBAgMBNAYX3JqCPEyBAgAABAgQIPFtA4X12PqYjQIAAAQIECBC4KaDw3gT0cQIECBAgQIAAgWcLKLzPzsd0BAgQIECAAAECNwUU3puAPk6AAAECBAgQIPBsAYX32fmYjgABAgQIECBA4KaAwnsT0McJECBAgAABAgSeLaDwPjsf0xEgQIAAAQIECNwUUHhvAvo4AQIECBAgQIDAswUU3mfnYzoCBAgQIECAAIGbAuP4/XdzDx8n0F5gjNH6Dr7GreMzPIF/sv8G+Rsxf8iyM5hP4B2ZAn7hzdS1NwECBAgQIECAQLmAwlsegQEIECBAgAABAgQyBRTeTF17EyBAgAABAgQIlAsovOURGIAAAQIECBAgQCBTQOHN1LU3AQIECBAgQIBAuYDCWx6BAQgQIECAAAECBDIFFN5MXXsTIECAAAECBAiUCyi85REYgAABAgQIECBAIFNA4c3UtTcBAgQIECBAgEC5gMJbHoEBCBAgQIAAAQIEMgUU3kxdexMgQIAAAQIECJQLKLzlERiAAAECBAgQIEAgU0DhzdS1NwECBAgQIECAQLmAwlsegQEIECBAgAABAgQyBRTeTF17EyBAgAABAgQIlAsovOURGIAAAQIECBAgQCBTQOHN1LU3AQIECBAgQIBAuYDCWx6BAQgQIECAAAECBDIFFN5MXXsTIECAAAECBAiUCyi85REYgAABAgQIECBAIFNA4c3UtTcBAgQIECBAgEC5gMJbHoEBCBAgQIAAAQIEMgUU3kxdexMgQIAAAQIECJQLKLzlERiAAAECBAgQIEAgU+BnjJG5v70J3BY4juP2HtUbZN/B9zhOONs/Pv07q9kZZxuZ/zvPwZN36Z7xk22fMFv234jsO/qFN1vY/gQIECBAgAABAqUCCm8pv8MJECBAgAABAgSyBRTebGH7EyBAgAABAgQIlAoovKX8DidAgAABAgQIEMgWUHizhe1PgAABAgQIECBQKqDwlvI7nAABAgQIECBAIFtA4c0Wtj8BAgQIECBAgECpgMJbyu9wAgQIECBAgACBbAGFN1vY/gQIECBAgAABAqUCCm8pv8MJECBAgAABAgSyBRTebGH7EyBAgAABAgQIlAoovKX8DidAgAABAgQIEMgWUHizhe1PgAABAgQIECBQKqDwlvI7nAABAgQIECBAIFtA4c0Wtj8BAgQIECBAgECpgMJbyu9wAgQIECBAgACBbAGFN1vY/gQIECBAgAABAqUCCm8pv8MJECBAgAABAgSyBRTebGH7EyBAgAABAgQIlAoovKX8DidAgAABAgQIEMgWUHizhe1PgAABAgQIECBQKqDwlvI7nAABAgQIECBAIFtA4c0Wtj8BAgQIECBAgECpwM+K04/jWHGMM4oExhhFJ3/vWM/o9yw/2am7/4rvQLZR9h3MH38zsv3j07+zmp3xd6as26W7T/Yzmu3jF966Z9/JBAgQIECAAAECCwQU3gXIjiBAgAABAgQIEKgTUHjr7J1MgAABAgQIECCwQEDhXYDsCAIECBAgQIAAgToBhbfO3skECBAgQIAAAQILBBTeBciOIECAAAECBAgQqBNQeOvsnUyAAAECBAgQILBAQOFdgOwIAgQIECBAgACBOgGFt87eyQQIECBAgAABAgsEFN4FyI4gQIAAAQIECBCoE1B46+ydTIAAAQIECBAgsEBA4V2A7AgCBAgQIECAAIE6AYW3zt7JBAgQIECAAAECCwQU3gXIjiBAgAABAgQIEKgTUHjr7J1MgAABAgQIECCwQEDhXYDsCAIECBAgQIAAgToBhbfO3skECBAgQIAAAQILBBTeBciOIECAAAECBAgQqBNQeOvsnUyAAAECBAgQILBAQOFdgOwIAgQIECBAgACBOgGFt87eyQQIECBAgAABAgsEFN4FyI4gQIAAAQIECBCoE1B46+ydTIAAAQIECBAgsEDgZ8EZ6UeMMdLP6HzAcRydx18ye/YzlJ1B9v7ZPktCTjwk2/9v9OwMsu/Qff7Ex2fJ1tn+Sy7hkFCge8bZ8/uFN3x8LBIgQIAAAQIECHQXUHi7J2h+AgQIECBAgACBUEDhDXksEiBAgAABAgQIdBdQeLsnaH4CBAgQIECAAIFQQOENeSwSIECAAAECBAh0F1B4uydofgIECBAgQIAAgVBA4Q15LBIgQIAAAQIECHQXUHi7J2h+AgQIECBAgACBUEDhDXksEiBAgAABAgQIdBdQeLsnaH4CBAgQIECAAIFQQOENeSwSIECAAAECBAh0F1B4uydofgIECBAgQIAAgVBA4Q15LBIgQIAAAQIECHQXUHi7J2h+AgQIECBAgACBUEDhDXksEiBAgAABAgQIdBdQeLsnaH4CBAgQIECAAIFQQOENeSwSIECAAAECBAh0F1B4uydofgIECBAgQIAAgVBA4Q15LBIgQIAAAQIECHQXUHi7J2h+AgQIECBAgACBUEDhDXksEiBAgAABAgQIdBdQeLsnaH4CBAgQIECAAIFQQOENeSwSIECAAAECBAh0F/jpfgHzE+ggMMZIHfM4jtb7Z/uk4myyefcMus+f/Rhl/43Inv9v/+yMs42y51+RQecz/MLbOT2zEyBAgAABAgQITAUU3imRNxAgQIAAAQIECHQWUHg7p2d2AgQIECBAgACBqYDCOyXyBgIECBAgQIAAgc4CCm/n9MxOgAABAgQIECAwFVB4p0TeQIAAAQIECBAg0FlA4e2cntkJECBAgAABAgSmAgrvlMgbCBAgQIAAAQIEOgsovJ3TMzsBAgQIECBAgMBUQOGdEnkDAQIECBAgQIBAZwGFt3N6ZidAgAABAgQIEJgKKLxTIm8gQIAAAQIECBDoLKDwdk7P7AQIECBAgAABAlMBhXdK5A0ECBAgQIAAAQKdBRTezumZnQABAgQIECBAYCqg8E6JvIEAAQIECBAgQKCzgMLbOT2zEyBAgAABAgQITAUU3imRNxAgQIAAAQIECHQWUHg7p2d2AgQIECBAgACBqYDCOyXyBgIECBAgQIAAgc4CCm/n9MxOgAABAgQIECAwFVB4p0TeQIAAAQIECBAg0FlA4e2cntkJECBAgAABAgSmAj/Td3gDAQK3BY7juL3Hzhtk+4wxdub7yt1k8BXGx27iOzCPhtHcKPMd2X+D/MKbmZ69CRAgQIAAAQIEygUU3vIIDECAAAECBAgQIJApoPBm6tqbAAECBAgQIECgXEDhLY/AAAQIECBAgAABApkCCm+mrr0JECBAgAABAgTKBRTe8ggMQIAAAQIECBAgkCmg8Gbq2psAAQIECBAgQKBcQOEtj8AABAgQIECAAAECmQIKb6auvQkQIECAAAECBMoFFN7yCAxAgAABAgQIECCQKaDwZuramwABAgQIECBAoFxA4S2PwAAECBAgQIAAAQKZAgpvpq69CRAgQIAAAQIEygUU3vIIDECAAAECBAgQIJApoPBm6tqbAAECBAgQIECgXEDhLY/AAAQIECBAgAABApkCCm+mrr0JECBAgAABAgTKBRTe8ggMQIAAAQIECBAgkCmg8Gbq2psAAQIECBAgQKBcQOEtj8AABAgQIECAAAECmQIKb6auvQkQIECAAAECBMoFFN7yCAxAgAABAgQIECCQKaDwZuramwABAgQIECBAoFzgp3yCLwxwHMcXdrEFgb4CY4zU4bO/Y9nzp+L8bp7t8zd/tlH2/iuMsnPO3J//XDfbaD7Bs9+R/R3r7u8X3mc/v6YjQIAAAQIECBC4KaDw3gT0cQIECBAgQIAAgWcLKLzPzsd0BAgQIECAAAECNwUU3puAPk6AAAECBAgQIPBsAYX32fmYjgABAgQIECBA4KaAwnsT0McJECBAgAABAgSeLaDwPjsf0xEgQIAAAQIECNwUUHhvAvo4AQIECBAgQIDAswUU3mfnYzoCBAgQIECAAIGbAgrvTUAfJ0CAAAECBAgQeLaAwvvsfExHgAABAgQIECBwU0DhvQno4wQIECBAgAABAs8WUHifnY/pCBAgQIAAAQIEbgoovDcBfZwAAQIECBAgQODZAgrvs/MxHQECBAgQIECAwE0BhfcmoI8TIECAAAECBAg8W0DhfXY+piNAgAABAgQIELgpoPDeBPRxAgQIECBAgACBZwsovM/Ox3QECBAgQIAAAQI3BRTem4A+ToAAAQIECBAg8GwBhffZ+ZiOAAECBAgQIEDgpoDCexPQxwkQIECAAAECBJ4toPA+Ox/TESBAgAABAgQI3BQYv58/bu7h4wRSBY4j/xEd4++r4N+VQHYG2f7d57/Kxev/L9A94+7z/yWRfYf/Tzvnv7L/DuVMvW7X7vn6hXfds+IkAgQIECBAgACBAgGFtwDdkQQIECBAgAABAusEFN511k4iQIAAAQIECBAoEFB4C9AdSYAAAQIECBAgsE5A4V1n7SQCBAgQIECAAIECAYW3AN2RBAgQIECAAAEC6wQU3nXWTiJAgAABAgQIECgQUHgL0B1JgAABAgQIECCwTkDhXWftJAIECBAgQIAAgQIBhbcA3ZEECBAgQIAAAQLrBBTeddZOIkCAAAECBAgQKBBQeAvQHUmAAAECBAgQILBOQOFdZ+0kAgQIECBAgACBAgGFtwDdkQQIECBAgAABAusEFN511k4iQIAAAQIECBAoEFB4C9AdSYAAAQIECBAgsE5A4V1n7SQCBAgQIECAAIECAYW3AN2RBAgQIECAAAEC6wQU3nXWTiJAgAABAgQIECgQUHgL0B1JgAABAgQIECCwTkDhXWftJAIECBAgQIAAgQIBhbcA3ZEECBAgQIAAAQLrBBTeddZOIkCAAAECBAgQKBD4XwZwKpIxq9W+AAAAAElFTkSuQmCC"></div>
+</section>
+
+<button id="fs" type="button">⛶ Full screen</button>
+
+<script>
+/* ====== EDIT THESE ====== */
+const CONFIG = {
+  // Local time of the screen's computer. Format: YYYY-MM-DDTHH:MM:SS
+  target: "2026-12-22T13:00:00",
+  title: "Townhall starts in",
+  dateText: "22<sup>nd</sup> of December, Tuesday",
+    reloadHoursEvery: 6     // page refreshes itself now and then (keeps screens healthy)
+};
+/* ======================== */
+
+const $ = id => document.getElementById(id);
+$("title").textContent = CONFIG.title;
+$("date").innerHTML = CONFIG.dateText;
+const target = new Date(CONFIG.target).getTime();
+const pad = n => String(n).padStart(2, "0");
+
+function setS(v){
+  const el = $("s");
+  if (el.textContent === v) return;
+  el.textContent = v;
+  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+}
+function tick(){
+  let diff = Math.max(0, Math.floor((target - Date.now()) / 1000));
+  const d = Math.floor(diff / 86400); diff %= 86400;
+  const h = Math.floor(diff / 3600);  diff %= 3600;
+  const m = Math.floor(diff / 60), s = diff % 60;
+  $("d").textContent = pad(d); $("h").textContent = pad(h);
+  $("m").textContent = pad(m); setS(pad(s));
+  const over = target - Date.now() <= 0;
+  $("clock").style.display = over ? "none" : "";
+  $("stage").classList.toggle("done", over);
+}
+// Re-sync to the wall clock every 250ms so it never drifts, even if the tab sleeps.
+tick(); setInterval(tick, 250);
+
+// Confetti and sparkles (only drawn while the countdown scene is visible)
+(function(){
+  const cv = $("confetti"), ctx = cv.getContext("2d");
+  const colors = ["#ffd54a","#ff6fa8","#ffffff","#22d3ee","#ff8a3d","#a995ff"];
+  let W, H, pieces = [], last = performance.now();
+  function size(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function make(fromTop){
+    const k = Math.max(W, H) / 1000;
+    return { x: Math.random()*W, y: fromTop ? -30*k : Math.random()*H,
+      w: (7+Math.random()*7)*k*1.3, h: (11+Math.random()*9)*k*1.3,
+      vy: (45+Math.random()*80)*k*1.3, sway: (15+Math.random()*35)*k, ph: Math.random()*6.28,
+      rot: Math.random()*6.28, vr: (Math.random()-.5)*5, c: colors[(Math.random()*colors.length)|0],
+      star: Math.random() < .16, tw: Math.random()*6.28 };
+  }
+  function star(r){
+    ctx.beginPath();
+    for (let a = 0; a < 8; a++){ const rr = a % 2 ? r*.28 : r; ctx.lineTo(Math.cos(a*Math.PI/4)*rr, Math.sin(a*Math.PI/4)*rr); }
+    ctx.closePath(); ctx.fill();
+  }
+  function frame(now){
+    requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now-last)/1000); last = now;
+    if (!$("count").classList.contains("on")) return;
+    const want = $("stage").classList.contains("done") ? 260 : 85;
+    while (pieces.length < want) pieces.push(make(pieces.length > 40 ? true : false));
+    ctx.clearRect(0, 0, W, H);
+    for (let i = pieces.length-1; i >= 0; i--){
+      const p = pieces[i];
+      p.y += p.vy*dt; p.ph += dt*1.6; p.rot += p.vr*dt; p.tw += dt*5;
+      const x = p.x + Math.sin(p.ph)*p.sway;
+      if (p.y > H + 30){ if (pieces.length > want) pieces.splice(i,1); else pieces[i] = make(true); continue; }
+      ctx.save(); ctx.translate(x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
+      if (p.star){ ctx.globalAlpha = .55 + .45*Math.sin(p.tw); star(p.w*1.1); }
+      else { ctx.globalAlpha = .92; ctx.scale(1, Math.cos(p.ph*2.2)); ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); }
+      ctx.restore();
+    }
+  }
+  size(); addEventListener("resize", size); requestAnimationFrame(frame);
+})();
+
+// Full screen: click anywhere, press F / Enter (OK on a remote), or use the button
+const root = document.documentElement;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement)
+  || matchMedia("(display-mode: fullscreen)").matches;
+function goFull(){
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!isFull() && request) Promise.resolve(request.call(root)).catch(() => {});
+}
+let hideTimer;
+function showButton(){
+  $("fs").hidden = isFull();
+  document.body.classList.toggle("active", !isFull());
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => { $("fs").hidden = true; document.body.classList.remove("active"); }, 5000);
+}
+document.addEventListener("click", goFull);
+document.addEventListener("keydown", e => {
+  if (e.key === "f" || e.key === "F" || e.key === "Enter"){ e.preventDefault(); goFull(); }
+});
+["mousemove", "touchstart"].forEach(t => document.addEventListener(t, showButton));
+["fullscreenchange", "webkitfullscreenchange"].forEach(t => document.addEventListener(t, showButton));
+showButton();
+
+// Gentle self-refresh so a screen left on for days stays fresh.
+// Skipped while in full screen, because reloading would drop back to the URL bar.
+setInterval(() => { if (!isFull()) location.reload(); }, CONFIG.reloadHoursEvery * 3600 * 1000);
+</script>
+</body>
+</html>
